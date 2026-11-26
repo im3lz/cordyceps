@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030805">
+<title>CORDYCEPS — шутка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%84%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#030805;
+    --green:#4dff88;
+    --green2:#1f9e57;
+    --dim:#3f6b50;
+    --text:#b9ffd2;
+    --red:#ff6b6b;
+    --yellow:#ffd166;
+    --glow:rgba(77,255,136,.4);
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background: radial-gradient(1100px 700px at 50% -15%, #0a2113 0%, #030805 55%, #020503 100%);
+    color:var(--text);
+    font-family:var(--mono);
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #spores{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .fx{position:fixed;inset:0;pointer-events:none;z-index:6}
+  .scanlines{
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
+    opacity:.35;
+    mix-blend-mode:multiply;
+  }
+  .vignette{background:radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%)}
+
+  #app{
+    position:relative;z-index:2;
+    height:100vh;height:100dvh;
+    max-width:840px;margin:0 auto;
+    display:flex;flex-direction:column;
+    padding:12px clamp(12px,4vw,26px) 6px;
+  }
+  #app.shake{animation:shake .5s ease-in-out}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0)}
+    15%{transform:translate(-6px,3px)}
+    30%{transform:translate(5px,-4px)}
+    45%{transform:translate(-4px,-2px)}
+    60%{transform:translate(4px,3px)}
+    75%{transform:translate(-2px,1px)}
+  }
+
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:2px 0 10px;border-bottom:1px solid #0d2a18;
+  }
+  .brand{font-size:12px;letter-spacing:.22em;color:var(--dim)}
+  .brand b{color:var(--green);font-weight:600}
+  #soundBtn{
+    background:transparent;border:1px solid #174a2c;color:var(--dim);
+    font-family:inherit;font-size:11px;padding:5px 10px;border-radius:4px;
+    cursor:pointer;letter-spacing:.06em;
+  }
+  #soundBtn:hover{color:var(--green);border-color:var(--green2)}
+
+  #screen{
+    flex:1;overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;scrollbar-color:#174a2c transparent;
+    padding:6px 2px 30px;
+  }
+  #screen::-webkit-scrollbar{width:6px}
+  #screen::-webkit-scrollbar-thumb{background:#174a2c;border-radius:3px}
+
+  .screen{display:none;min-height:100%}
+  .screen.active{display:flex;flex-direction:column}
+
+  /* ---------- стартовый экран ---------- */
+  #start{
+    align-items:center;justify-content:center;text-align:center;
+    gap:16px;padding:20px 6px;
+  }
+  .mush-art{
+    color:var(--green2);font-size:clamp(10px,2.7vw,14px);line-height:1.15;
+    text-shadow:0 0 14px var(--glow);user-select:none;
+    animation:float 4.5s ease-in-out infinite;
+  }
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  h1{
+    font-size:clamp(34px,10vw,64px);letter-spacing:.14em;color:var(--green);
+    text-shadow:0 0 26px var(--glow);font-weight:700;
+    animation:flicker 4s infinite;
+  }
+  @keyframes flicker{
+    0%,92%,100%{opacity:1}
+    93%{opacity:.55}
+    94%{opacity:1}
+    96%{opacity:.72}
+    97%{opacity:1}
+  }
+  .sub{font-size:clamp(12px,3.6vw,15px);line-height:1.65;opacity:.85}
+  .warnbox{
+    border:1px solid #5a4a13;background:rgba(255,209,102,.05);color:var(--yellow);
+    font-size:clamp(10px,3vw,12px);padding:8px 12px;border-radius:4px;
+    max-width:440px;line-height:1.55;
+  }
+  .btn{
+    font-family:inherit;font-size:clamp(13px,3.8vw,16px);letter-spacing:.12em;
+    color:#031008;background:linear-gradient(180deg,#6bffa0,#2ecc71);
+    border:none;padding:14px 26px;border-radius:6px;cursor:pointer;font-weight:700;
+    box-shadow:0 0 22px var(--glow), inset 0 1px 0 rgba(255,255,255,.4);
+    transition:transform .15s, box-shadow .15s;
+  }
+  .btn:hover{transform:translateY(-1px) scale(1.02);box-shadow:0 0 34px var(--glow)}
+  .btn:active{transform:scale(.97)}
+  .btn:focus-visible,.replay:focus-visible,#soundBtn:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+  .hint{font-size:11px;color:var(--dim)}
+
+  /* ---------- терминал ---------- */
+  #terminal{font-size:clamp(12px,3.3vw,15px);line-height:1.55}
+  .line{margin:2px 0;white-space:pre-wrap;word-break:break-word}
+  .t{color:var(--dim)}
+  .ok{color:var(--green)}
+  .warn{color:var(--yellow)}
+  .dim{color:var(--dim)}
+  .cursor{
+    display:inline-block;width:.6em;height:1.1em;background:var(--green);
+    vertical-align:-2px;margin-left:2px;animation:blink 1s steps(2) infinite;
+  }
+  @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  .pline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:5px 0}
+  .plabel{flex:1 1 190px;min-width:0}
+  .track{
+    flex:0 0 112px;height:10px;border:1px solid #17512e;background:#0a1f12;
+    border-radius:2px;overflow:hidden;
+  }
+  .fill{
+    display:block;height:100%;width:0;
+    background:linear-gradient(90deg,#1f9e57,#4dff88);
+    box-shadow:0 0 8px var(--glow);
+  }
+  .pct{flex:0 0 42px;text-align:right;color:var(--green);font-variant-numeric:tabular-nums}
+
+  /* ---------- гриб ---------- */
+  #mushroom{
+    display:none;color:var(--green);text-align:center;margin:18px 0 6px;
+    font-size:clamp(11px,3vw,15px);line-height:1.12;
+    text-shadow:0 0 18px var(--glow);user-select:none;
+  }
+  #mushroom.show{
+    display:block;
+    animation:mushIn .55s cubic-bezier(.2,1.5,.45,1) forwards,
+              mushPulse 2.4s .6s infinite alternate;
+  }
+  @keyframes mushIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+  @keyframes mushPulse{
+    from{text-shadow:0 0 10px var(--glow)}
+    to{text-shadow:0 0 26px var(--glow), 0 0 60px rgba(77,255,136,.25)}
+  }
+
+  /* ---------- журнал ---------- */
+  #journal{display:none;margin-top:10px}
+  #journal.show{display:block}
+  .jhead{
+    color:var(--green);letter-spacing:.1em;font-size:clamp(12px,3.4vw,15px);
+    margin:8px 0 6px;border-bottom:1px solid #123a22;padding-bottom:6px;
+  }
+  .jrow{
+    display:flex;align-items:baseline;gap:10px;padding:7px 2px;
+    border-bottom:1px dashed #0e2c1a;font-size:clamp(12px,3.4vw,15px);
+    opacity:0;transform:translateY(6px);transition:opacity .3s, transform .3s;
+  }
+  .jrow.in{opacity:1;transform:none}
+  .subj{flex:1;min-width:0}
+  .was{color:var(--red);text-decoration:line-through;font-variant-numeric:tabular-nums}
+  .arrow{color:var(--dim)}
+  .now{
+    color:var(--green);font-weight:700;font-size:1.18em;
+    text-shadow:0 0 10px var(--glow);font-variant-numeric:tabular-nums;
+  }
+  .final{
+    margin:22px 0 10px;text-align:center;color:var(--green);font-weight:700;
+    font-size:clamp(17px,5vw,26px);letter-spacing:.08em;line-height:1.35;
+    text-shadow:0 0 18px var(--glow);animation:pulse 1.8s infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+  .ps{
+    color:var(--dim);font-size:clamp(11px,3vw,13px);line-height:1.65;
+    margin:8px 0 16px;text-align:center;
+  }
+  .replay{
+    display:block;margin:0 auto 18px;background:transparent;
+    border:1px solid var(--green2);color:var(--green);
+    font-family:inherit;font-size:13px;letter-spacing:.1em;
+    padding:10px 18px;border-radius:5px;cursor:pointer;
+  }
+  .replay:hover{box-shadow:0 0 18px var(--glow);border-color:var(--green)}
+
+  footer{
+    color:#2e4d39;font-size:10px;letter-spacing:.08em;text-align:center;
+    padding:8px 0 4px;border-top:1px solid #0a2113;
+  }
+</style>
+</head>
+<body>
+<canvas id="spores"></canvas>
+<div class="fx scanlines"></div>
+<div class="fx vignette"></div>
+
+<div id="app">
+  <header class="topbar">
+    <span class="brand">CORDYCEPS <b>v1.0</b></span>
+    <button id="soundBtn" type="button" aria-pressed="true">🔊 звук вкл</button>
+  </header>
+
+  <main id="screen">
+    <section id="start" class="screen active">
+      <pre class="mush-art">      .-~~~-.
+    .'  . .  '.
+   /     ^     \
+  |    '---'    |
+   \           /
+    '._______.'
+        | |
+     ___| |___</pre>
+      <h1>CORDYCEPS</h1>
+      <p class="sub">симулятор заражения преподавателей<br>по мотивам «The Last of Us»</p>
+      <p class="warnbox">⚠ это шутка: страница ничего не взламывает,<br>никуда не отправляет данные и не трогает файлы</p>
+      <button id="startBtn" class="btn" type="button">ЗАПУСТИТЬ ЗАРАЖЕНИЕ</button>
+      <p class="hint">🔊 со звуком страшнее — щёлкать будет по-настоящему</p>
+    </section>
+
+    <section id="run" class="screen">
+      <div id="terminal"></div>
+      <pre id="mushroom">              .-~~~-.
+            .'  . .  '.
+           /     ^     \
+          |    '---'    |
+           \           /
+            '._______ .'
+                | |
+             ___| |___</pre>
+      <div id="journal">
+        <div class="jhead">ЖУРНАЛ УСПЕВАЕМОСТИ <span class="dim">(шуточный)</span></div>
+        <div id="jrows"></div>
+        <div class="final">ВСЕ ОЦЕНКИ<br>ВЫСТАВЛЕНЫ АВТОМАТОМ</div>
+        <p class="ps">P.S. это шутка. грибов-зомби не существует, взлома не было,<br>преподаватели в порядке (наверное). споры рассеялись.</p>
+        <p class="ps">скинь файл другу — пусть тоже посмотрит 🍄</p>
+        <button id="replayBtn" class="replay" type="button">↻ заразить ещё раз</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>безобидная шутка • ни один преподаватель не пострадал</footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = s => document.querySelector(s);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const reduceMotion = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
+
+  const app = $('#app');
+  const screenEl = $('#screen');
+  const term = $('#terminal');
+  const mushroom = $('#mushroom');
+  const journal = $('#journal');
+  const jrows = $('#jrows');
+  const startScreen = $('#start');
+  const runScreen = $('#run');
+  const soundBtn = $('#soundBtn');
+
+  let running = false;
+
+  /* ================= Telegram Mini App ================= */
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#030805');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#030805');
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+    } catch (e) { /* открыто не в Telegram — не страшно */ }
+  }
+
+  /* ================= звук (WebAudio, без файлов) ================= */
+  let actx = null;
+  let master = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = 0.7;
+      master.connect(actx.destination);
+    }
+    if (actx.state === 'suspended') actx.resume();
+  }
+
+  function tick(gain = 0.12, freq = 1600) {
+    if (!actx || muted) return;
+    const dur = 0.025;
+    const len = Math.max(1, (actx.sampleRate * dur) | 0);
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
+    }
+    const src = actx.createBufferSource();
+    src.buffer = buf;
+    const bp = actx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq + Math.random() * 900;
+    bp.Q.value = 1.4;
+    const g = actx.createGain();
+    g.gain.value = gain;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(master);
+    src.start();
+  }
+
+  function clickerBurst() {
+    if (!actx || muted) return;
+    for (let i = 0; i < 7; i++) {
+      setTimeout(
+        () => tick(0.16 + Math.random() * 0.12, 2200 + Math.random() * 1600),
+        i * 90 + Math.random() * 50
+      );
+    }
+  }
+
+  function boom() {
+    if (!actx || muted) return;
+    const t0 = actx.currentTime;
+    const o = actx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(110, t0);
+    o.frequency.exponentialRampToValueAtTime(36, t0 + 0.9);
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
+    o.connect(g);
+    g.connect(master);
+    o.start(t0);
+    o.stop(t0 + 1.15);
+  }
+
+  function updateSoundBtn() {
+    soundBtn.textContent = muted ? '🔇 звук выкл' : '🔊 звук вкл';
+    soundBtn.setAttribute('aria-pressed', String(!muted));
+  }
+
+  soundBtn.addEventListener('click', () => {
+    muted = !muted;
+    if (master) master.gain.value = muted ? 0 : 0.7;
+    updateSoundBtn();
+    if (!muted) ensureAudio();
+  });
+
+  /* ================= терминал ================= */
+  function scrollDown() {
+    screenEl.scrollTop = screenEl.scrollHeight;
+  }
+
+  function timeStr() {
+    return new Date().toTimeString().slice(0, 8);
+  }
+
+  function addLine(html) {
+    const row = document.createElement('div');
+    row.className = 'line';
+    row.innerHTML = html;
+    term.appendChild(row);
+    scrollDown();
+    return row;
+  }
+
+  function logLine(label, status = 'OK') {
+    const ok = status === 'OK';
+    addLine(
+      `<span class="t">[${timeStr()}]</span> ${label} ` +
+      `<span class="${ok ? 'ok' : 'warn'}">[ ${status} ]</span>`
+    );
+    tick(0.05, 900);
+  }
+
+  async function typeLine(text, cls = 'ok') {
+    const row = document.createElement('div');
+    row.className = 'line ' + cls;
+    const span = document.createElement('span');
+    const cur = document.createElement('span');
+    cur.className = 'cursor';
+    row.append(span, cur);
+    term.appendChild(row);
+    scrollDown();
+    for (let i = 0; i < text.length; i++) {
+      span.textContent += text[i];
+      if (i % 4 === 0) scrollDown();
+      await sleep(13 + Math.random() * 14);
+    }
+    await sleep(260);
+    cur.remove();
+  }
+
+  function progressLine(label) {
+    const row = document.createElement('div');
+    row.className = 'pline';
+    row.innerHTML =
+      `<span class="plabel">${label}</span>` +
+      `<span class="track"><span class="fill"></span></span>` +
+      `<span class="pct">0%</span>`;
+    term.appendChild(row);
+    scrollDown();
+    return row;
+  }
+
+  function animateBar(row, ms) {
+    const fill = row.querySelector('.fill');
+    const pct = row.querySelector('.pct');
+    return new Promise(resolve => {
+      const t0 = performance.now();
+      function frame(now) {
+        const p = Math.min(1, (now - t0) / ms);
+        fill.style.width = (p * 100).toFixed(1) + '%';
+        pct.textContent = Math.round(p * 100) + '%';
+        if (p < 1) requestAnimationFrame(frame);
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* ================= сценарий ================= */
+  const SUBJECTS = [
+    ['Математический анализ', '2'],
+    ['Физика', '2'],
+    ['Программирование', '3'],
+    ['История', '2'],
+    ['Физкультура', '4']
+  ];
+
+  async function run() {
+    if (running) return;
+    running = true;
+
+    startScreen.classList.remove('active');
+    runScreen.classList.add('active');
+    screenEl.scrollTop = 0;
+
+    await sleep(250);
+    await typeLine('> cordyceps.exe --цель=преподаватели --режим=пятёрки');
+    await sleep(250);
+
+    logLine('загрузка спор');
+    await sleep(200);
+    logLine('поиск носителей: преподавательский состав');
+    await sleep(200);
+    logLine('найдено носителей: 7 (все смотрят в журнал)', '!!');
+
+    const steps = [
+      ['проникновение в мозг через журнал', 1100],
+      ['замена нейронных связей на мицелий', 1100],
+      ['подавление инстинкта ставить двойки', 900],
+      ['активация режима «всем пятёрки»', 900]
+    ];
+    for (const [label, ms] of steps) {
+      const row = progressLine(label);
+      await animateBar(row, ms);
+      await sleep(120);
+    }
+
+    await sleep(250);
+    addLine('<span class="warn">⚠ носители начали щёлкать. это нормально.</span>');
+    await sleep(650);
+
+    boom();
+    clickerBurst();
+    if (!reduceMotion) {
+      app.classList.add('shake');
+      setTimeout(() => app.classList.remove('shake'), 600);
+    }
+    boostSpores(2.2);
+
+    mushroom.classList.add('show');
+    scrollDown();
+    await sleep(900);
+    clickerBurst();
+    logLine('спороносец доволен');
+
+    await sleep(400);
+    journal.classList.add('show');
+    scrollDown();
+
+    for (const [subj, was] of SUBJECTS) {
+      const row = document.createElement('div');
+      row.className = 'jrow';
+      row.innerHTML =
+        `<span class="subj">${subj}</span>` +
+        `<span class="was">${was}</span>` +
+        `<span class="arrow">→</span>` +
+        `<span class="now">5</span>`;
+      jrows.appendChild(row);
+      await sleep(60);
+      row.classList.add('in');
+      tick(0.1, 1200);
+      await sleep(170);
+    }
+
+    scrollDown();
+    await sleep(300);
+    clickerBurst();
+    running = false;
+  }
+
+  $('#startBtn').addEventListener('click', () => {
+    ensureAudio();
+    updateSoundBtn();
+    run();
+  });
+
+  $('#replayBtn').addEventListener('click', () => {
+    if (running) return;
+    term.innerHTML = '';
+    jrows.innerHTML = '';
+    journal.classList.remove('show');
+    mushroom.classList.remove('show');
+    screenEl.scrollTop = 0;
+    run();
+  });
+
+  /* ================= споры на фоне ================= */
+  const canvas = $('#spores');
+  const ctx = canvas.getContext('2d');
+  let W = 0;
+  let H = 0;
+  let parts = [];
+  let sporeBoost = 1;
+
+  const sprite = document.createElement('canvas');
+  (function makeSprite() {
+    const s = 32;
+    sprite.width = s;
+    sprite.height = s;
+    const g = sprite.getContext('2d');
+    const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grd.addColorStop(0, 'rgba(180,255,210,1)');
+    grd.addColorStop(0.35, 'rgba(90,255,150,.55)');
+    grd.addColorStop(1, 'rgba(60,255,130,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, s, s);
+  })();
+
+  function makeP(anywhere) {
+    return {
+      x: Math.random() * W,
+      y: anywhere ? Math.random() * H : -10 - Math.random() * 40,
+      r: Math.random() * 1.6 + 0.5,
+      vy: 0.12 + Math.random() * 0.3,
+      vx: (Math.random() - 0.5) * 0.12,
+      a: 0.15 + Math.random() * 0.5,
+      ph: Math.random() * Math.PI * 2
+    };
+  }
+
+  function seed() {
+    const n = Math.min(110, Math.round((W * H) / 14000));
+    parts = [];
+    for (let i = 0; i < n; i++) parts.push(makeP(true));
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    seed();
+  }
+
+  function boostSpores(mult) {
+    sporeBoost = mult;
+    setTimeout(() => { sporeBoost = 1; }, 2600);
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of parts) {
+      p.ph += 0.01;
+      p.y += p.vy * sporeBoost;
+      p.x += p.vx + Math.sin(p.ph) * 0.12;
+      if (p.y > H + 10 || p.x < -20 || p.x > W + 20) {
+        Object.assign(p, makeP(false));
+      }
+      const alpha = Math.max(
+        0,
+        Math.min(1, p.a * (0.65 + 0.35 * Math.sin(p.ph)) * Math.min(sporeBoost, 1.8))
+      );
+      const size = p.r * 8;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(sprite, p.x - size / 2, p.y - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  updateSoundBtn();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
