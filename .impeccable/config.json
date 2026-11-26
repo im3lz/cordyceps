@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "styles.css"
+        ],
+        "createdAt": "2026-11-26T15:36:07.415Z",
+        "reason": "agent: точка фиксации в темноте, единственный источник света на чёрном экране, свечение буквальное"
+      }
+    ]
+  }
+}
